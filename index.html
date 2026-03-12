@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PowerGen Force - Final</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { 
+            --preto: #050505; --cinza: #121212; --vermelho: #ff3131; 
+            --verde: #00ff66; --branco: #ffffff; --ouro: #ffcc00;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--preto); color: var(--branco); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* HEADER E STREAK */
+        header { background: var(--cinza); padding: 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--vermelho); }
+        #logo-header { height: 40px; }
+        .streak-container { display: flex; align-items: center; gap: 5px; color: var(--ouro); font-weight: bold; font-size: 1.2rem; }
+
+        main { flex: 1; overflow-y: auto; padding-bottom: 80px; }
+        section { padding: 15px; display: flex; flex-direction: column; gap: 15px; }
+        .hidden { display: none !important; }
+
+        /* CARDS E INPUTS */
+        .card { background: var(--cinza); border-radius: 10px; padding: 15px; border: 1px solid #333; }
+        input, select { background: #1a1a1a; border: 1px solid #333; padding: 12px; color: white; border-radius: 5px; width: 100%; }
+        .btn-large { background: none; border: 2px solid var(--verde); color: var(--verde); padding: 15px; border-radius: 8px; font-weight: bold; cursor: pointer; text-transform: uppercase; width: 100%; }
+        .btn-action { background-color: var(--verde); color: var(--preto); border: none; }
+        
+        /* FOTOS ANTES E DEPOIS */
+        .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .photo-box { background: #222; border: 2px dashed #444; aspect-ratio: 3/4; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; border-radius: 8px; }
+        .photo-box img { width: 100%; height: 100%; object-fit: cover; }
+        .lock-overlay { position: absolute; background: rgba(0,0,0,0.8); width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px; }
+
+        /* TREINOS */
+        .grid-select { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .select-btn { background: #1a1a1a; border: 1px solid #333; color: white; padding: 10px; border-radius: 5px; font-size: 0.8rem; }
+        .active-btn { background-color: var(--verde) !important; color: var(--preto) !important; }
+        .ex-item { border-left: 3px solid var(--vermelho); background: #1a1a1a; padding: 10px; margin-bottom: 8px; border-radius: 0 5px 5px 0; }
+        .ex-desc { font-size: 0.75rem; color: #aaa; margin-top: 4px; }
+
+        /* NAV */
+        #mobile-nav { background: var(--cinza); height: 65px; display: flex; position: fixed; bottom: 0; width: 100%; border-top: 2px solid var(--vermelho); z-index: 100; }
+        .nav-btn { flex: 1; background: none; border: none; color: white; font-size: 0.7rem; font-weight: bold; opacity: 0.5; }
+        .nav-btn.active { opacity: 1; color: var(--vermelho); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <img src="logo.jpg" id="logo-header" alt="PG Force">
+        <div class="streak-container">
+            <span id="streak-count">0</span> 🔥
+        </div>
+    </header>
+
+    <main>
+        <section id="setup-screen">
+            <h2 style="color: var(--vermelho)">FORJAR PERFIL</h2>
+            <input type="text" id="setup-name" placeholder="Nome do Guerreiro">
+            <input type="number" id="setup-weight" placeholder="Peso Inicial (kg)">
+            <button class="btn-large btn-action" id="btn-entrar">INICIAR LEGADO</button>
+        </section>
+
+        <section id="evolução-screen" class="hidden">
+            <h3>TRANSPARÊNCIA (7 DIAS)</h3>
+            <div class="photo-grid">
+                <div class="photo-box" id="box-antes" onclick="document.getElementById('input-antes').click()">
+                    <span>FOTO ANTES</span>
+                    <input type="file" id="input-antes" class="hidden" accept="image/*">
+                    <img id="img-antes" class="hidden">
+                </div>
+                <div class="photo-box" id="box-depois">
+                    <div id="lock-depois" class="lock-overlay">
+                        <span>🔒</span>
+                        <p id="timer-label" style="font-size: 0.7rem;">Aguarde 7 dias</p>
+                    </div>
+                    <input type="file" id="input-depois" class="hidden" accept="image/*">
+                    <img id="img-depois" class="hidden">
+                </div>
+            </div>
+            <p style="font-size: 0.8rem; text-align: center; opacity: 0.6;">Toque na primeira caixa para iniciar o ciclo.</p>
+        </section>
+
+        <section id="diário-screen" class="hidden">
+            <h3>DIÁRIO DE PERFORMANCE</h3>
+            <div class="card">
+                <label style="font-size: 0.8rem;">Data do Registro:</label>
+                <input type="date" id="log-date" style="margin-bottom: 10px;">
+                <div class="grid-select">
+                    <input type="number" id="log-weight" placeholder="Peso (kg)">
+                    <input type="number" id="log-kcal" placeholder="Kcal">
+                </div>
+                <button class="btn-large btn-action" id="btn-save-log" style="margin-top:10px;">SALVAR</button>
+            </div>
+            <canvas id="mainChart" style="max-height: 200px;"></canvas>
+        </section>
+
+        <section id="treino-screen" class="hidden">
+            <div class="grid-select" id="area-container">
+                <button class="select-btn area-opt" data-area="peito">PEITO</button>
+                <button class="select-btn area-opt" data-area="bracos">BRAÇOS</button>
+                <button class="select-btn area-opt" data-area="pernas">PERNAS</button>
+                <button class="select-btn area-opt" data-area="costas">COSTAS</button>
+            </div>
+            <div class="grid-select" id="inten-container" style="margin-top: 5px;">
+                <button class="select-btn inten-opt" data-i="Iniciante">INICIANTE</button>
+                <button class="select-btn inten-opt" data-i="Extrema">EXTREMA</button>
+            </div>
+
+            <div id="treino-display" class="card hidden">
+                <h4 id="treino-titulo" class="green-text"></h4>
+                <div id="exercicios-lista" style="margin-top: 10px;"></div>
+                <button class="btn-large btn-action" id="btn-finish-workout">CONCLUIR TREINO +1 🔥</button>
+            </div>
+        </section>
+    </main>
+
+    <nav id="mobile-nav" class="hidden">
+        <button class="nav-btn active" data-s="evolução-screen">Shape</button>
+        <button class="nav-btn" data-s="diário-screen">Mês</button>
+        <button class="nav-btn" data-s="treino-screen">Treino</button>
+    </nav>
+
+    <script>
+        // BANCO DE TREINOS EXPANDIDO
+        const treinosDB = {
+            peito: {
+                Iniciante: [
+                    {n: "Supino Reto", s: "3x12", d: "Foco no controle da descida."},
+                    {n: "Flexão de Braço", s: "3xMAX", d: "Mantenha o abdômen contraído."}
+                ],
+                Extrema: [
+                    {n: "Supino Reto", s: "5x6 (Carga Alta)", d: "Explosão na subida."},
+                    {n: "Crucifixo Inclinado", s: "4x10", d: "Máximo alongamento da fibra."},
+                    {n: "Crossover", s: "4x15", d: "Pico de contração 2 segundos."},
+                    {n: "Flexão Declinada", s: "3x Falha", d: "Foco na parte superior."}
+                ]
+            },
+            bracos: {
+                Iniciante: [{n: "Rosca Direta", s: "3x12", d: "Sem balançar o corpo."}],
+                Extrema: [{n: "Rosca 21", s: "3 séries", d: "7 curtas baixo, 7 cima, 7 completas."}]
+            } // Adicionar outros grupos seguindo este padrão
+        };
+
+        const store = {
+            get: (k) => JSON.parse(localStorage.getItem(`pgf_${k}`)),
+            set: (k, v) => localStorage.setItem(`pgf_${k}`, JSON.stringify(v))
+        };
+
+        function init() {
+            const user = store.get('user');
+            if(user) {
+                document.getElementById('setup-screen').classList.add('hidden');
+                document.getElementById('mobile-nav').classList.remove('hidden');
+                showS('evolução-screen');
+                updatePhotos();
+                updateStreak();
+                renderChart();
+            }
+        }
+
+        function showS(id) {
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-s="${id}"]`).classList.add('active');
+        }
+
+        // FOTOS E TRAVA
+        function updatePhotos() {
+            const fotos = store.get('fotos') || {};
+            if(fotos.antes) {
+                document.getElementById('img-antes').src = fotos.antes;
+                document.getElementById('img-antes').classList.remove('hidden');
+                document.getElementById('box-antes').querySelector('span').classList.add('hidden');
+                
+                const dataInicio = new Date(fotos.data);
+                const hoje = new Date();
+                const diff = Math.floor((hoje - dataInicio) / (1000*60*60*24));
+                
+                if(diff >= 7) {
+                    document.getElementById('lock-depois').classList.add('hidden');
+                    document.getElementById('box-depois').onclick = () => document.getElementById('input-depois').click();
+                } else {
+                    document.getElementById('timer-label').innerText = `Libera em ${7 - diff} dias`;
+                }
+            }
+            if(fotos.depois) {
+                document.getElementById('img-depois').src = fotos.depois;
+                document.getElementById('img-depois').classList.remove('hidden');
+            }
+        }
+
+        function handleImg(e, tipo) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                let f = store.get('fotos') || { data: new Date().toISOString() };
+                f[tipo] = reader.result;
+                store.set('fotos', f);
+                updatePhotos();
+            };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+
+        document.getElementById('input-antes').onchange = (e) => handleImg(e, 'antes');
+        document.getElementById('input-depois').onchange = (e) => handleImg(e, 'depois');
+
+        // TREINO E STREAK
+        document.querySelectorAll('.select-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.target.parentElement.querySelectorAll('.select-btn').forEach(b => b.classList.remove('active-btn'));
+                e.target.classList.add('active-btn');
+                montarTreino();
+            });
+        });
+
+        function montarTreino() {
+            const area = document.querySelector('.area-opt.active-btn')?.dataset.area;
+            const inten = document.querySelector('.inten-opt.active-btn')?.dataset.i;
+            if(area && inten) {
+                const treino = treinosDB[area][inten];
+                document.getElementById('treino-display').classList.remove('hidden');
+                document.getElementById('treino-titulo').innerText = `${area.toUpperCase()} - ${inten}`;
+                document.getElementById('exercicios-lista').innerHTML = treino.map(ex => `
+                    <div class="ex-item">
+                        <strong>${ex.n}</strong> - <span class="green-text">${ex.s}</span>
+                        <div class="ex-desc">${ex.d}</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        document.getElementById('btn-finish-workout').onclick = () => {
+            let s = store.get('streak') || { count: 0, last: "" };
+            const hoje = new Date().toDateString();
+            if(s.last !== hoje) {
+                s.count++;
+                s.last = hoje;
+                store.set('streak', s);
+                updateStreak();
+                alert("Treino concluído! Fogo aumentando!");
+            } else {
+                alert("Você já treinou hoje, Guerreiro!");
+            }
+        };
+
+        function updateStreak() {
+            const s = store.get('streak') || { count: 0 };
+            document.getElementById('streak-count').innerText = s.count;
+        }
+
+        // GRÁFICO E DIÁRIO
+        document.getElementById('btn-save-log').onclick = () => {
+            const d = document.getElementById('log-date').value;
+            const w = document.getElementById('log-weight').value;
+            const k = document.getElementById('log-kcal').value;
+            if(d && w) {
+                let logs = store.get('logs') || [];
+                logs.push({ d, w, k });
+                store.set('logs', logs);
+                renderChart();
+            }
+        };
+
+        let myChart;
+        function renderChart() {
+            const logs = (store.get('logs') || []).sort((a,b) => new Date(a.d) - new Date(b.d));
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if(myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: logs.map(l => l.d.split('-').slice(1).reverse().join('/')),
+                    datasets: [
+                        { label: 'Peso', data: logs.map(l => l.w), borderColor: '#00ff66', tension: 0.3 },
+                        { label: 'Kcal', data: logs.map(l => l.k), borderColor: '#ff3131', type: 'bar', yAxisID: 'y1' }
+                    ]
+                },
+                options: { scales: { y1: { position: 'right' } }, plugins: { legend: { display: false } } }
+            });
+        }
+
+        document.getElementById('btn-entrar').onclick = () => {
+            const n = document.getElementById('setup-name').value;
+            const w = document.getElementById('setup-weight').value;
+            if(n && w) {
+                store.set('user', { n, w });
+                init();
+            }
+        };
+
+        document.querySelectorAll('.nav-btn').forEach(b => b.onclick = (e) => showS(e.target.dataset.s));
+        
+        init();
+    </script>
+</body>
+</html>
